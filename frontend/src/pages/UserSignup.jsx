@@ -8,14 +8,17 @@ const UserSignup = () => {
     const [password, setPassword] = useState("");
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
-    const [userData, setUserData] = useState({});
+    const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const navigate = useNavigate();
 
     const {user, setUser} = React.useContext(UserContextData);
 
     const submitHandler = async (e) => {
-        e.preventDefault(); // Prevent default form submission
+        e.preventDefault();
+        setError("");
+        setIsSubmitting(true);
         const newUser = {
             fullname: {
                 firstname: firstName,
@@ -25,30 +28,21 @@ const UserSignup = () => {
             password: password,
         };
 
-        const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/users/register`, newUser);
-
-        if(response.status === 201) {
+        try {
+            const response = await axios.post(`${import.meta.env.VITE_BASE_URL}/users/register`, newUser);
             const data = response.data;
-
             setUser(data.user);
             localStorage.setItem("token", data.token);
-            // Redirect to home page after successful signup
             navigate("/home");
+        } catch (err) {
+            const status = err.response?.status;
+            const serverMessage = err.response?.data?.message;
+            setError(serverMessage || (status >= 500
+                ? "Sign up is temporarily unavailable. Please try again in a moment."
+                : "We couldn’t create your account. Check your details and try again."));
+        } finally {
+            setIsSubmitting(false);
         }
-        // setUserData({ 
-        //     fullName:{
-        //         firstName: firstName,   
-        //         lastName: lastName,
-        //     },
-        //     email: email,
-        //     password: password,
-        // });
-        // console.log("User Data:", userData);
-        setEmail("");
-        setPassword("");
-        setFirstName("");
-        setLastName("");
-        setPassword("");
     };
     return (
         <div className="p-7 h-screen flex flex-col justify-between">
@@ -90,7 +84,8 @@ const UserSignup = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 />
-                <button className="bg-[#111] text-white font-semibold mb-3 rounded px-4 py-2 w-full text-lg placeholder:text-base">Create Account</button>
+                {error && <p role="alert" className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+                <button disabled={isSubmitting} className="bg-[#111] text-white font-semibold mb-3 rounded px-4 py-2 w-full text-lg placeholder:text-base disabled:cursor-wait disabled:opacity-60">{isSubmitting ? "Creating account…" : "Create Account"}</button>
             </form>
             <p className="text-center">Already have an account? <Link to="/login" className="text-blue-600">Login here</Link></p>
           </div>

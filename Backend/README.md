@@ -2,6 +2,10 @@
 
 ## MongoDB deployment configuration
 
+## Maps provider
+
+The ride app uses OpenStreetMap Nominatim for location search and geocoding, OSRM for driving distance and duration, and OpenStreetMap tiles for map display. Google Maps keys are no longer required. Public Nominatim and OSRM endpoints have fair-use limits; for high traffic, configure self-hosted or commercial compatible endpoints in `Backend/services/maps.service.js`.
+
 The backend requires `DB_CONNECT` and `JWT_SECRET` to be set in its runtime environment (for example, the Render service's environment variables). Use the complete MongoDB Atlas connection URI from Atlas **Connect → Drivers**, including the correct cluster hostname, database name, and credentials. Set `JWT_SECRET` to a long, random signing secret. Keep both secrets out of source control and do not add them to the frontend. The server will not start unless MongoDB connects and the signing secret is present.
 
 If Render logs show `ReplicaSetNoPrimary` or `MongooseError: Operation users.findOne() buffering timed out`, the backend cannot reach a MongoDB primary. Check that the Atlas cluster is running, that `DB_CONNECT` uses its current hostname, and that Atlas **Network Access** allows the Render service's outbound IP ranges. Allowlisting only your laptop's IP does not allow Render to connect. If Render cannot provide a stable outbound IP for the service, use a supported static egress option or a carefully scoped temporary Atlas access rule; avoid leaving access open to every IP.

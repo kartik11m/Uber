@@ -13,6 +13,7 @@ module.exports.createRide = async (req, res) => {
     const { pickup, destination, vehicleType } = req.body;
 
     try {
+        const pickupCoordinates = await mapService.getAddressCoordinate(pickup);
         const ride = await rideService.createRide({
             user: req.user._id,
             pickup,
@@ -20,7 +21,6 @@ module.exports.createRide = async (req, res) => {
             vehicleType
         });
 
-         const pickupCoordinates = await mapService.getAddressCoordinate(pickup);
         //  console.log(pickupCoordinates);
         const captainsInRadius = await mapService.getCaptainsInTheRadius(pickupCoordinates.lat , pickupCoordinates.lng , 5000);
         // console.log(captainsInRadius);

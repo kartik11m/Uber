@@ -1,74 +1,22 @@
-import React, { useState , useEffect , useRef } from "react";
-import {LoadScript , GoogleMap , Marker } from '@react-google-maps/api'
+import React, { useEffect, useState } from 'react';
 
-const containerStyle ={
-    width : '100%',
-    height: '100%',
-}
-
-const center = {
-    lat: -3.745,
-    lng: -38.523,
-}
-
-const LiveTracking = () =>{
-    const [currentPosition , setCurrentPosition] = useState(center);
-
-
-    useEffect(()=>{
-        navigator.geolocation.getCurrentPosition((position) => {
-            let {latitude , longitude} = position.coords;
-            setCurrentPosition({
-                lat: latitude,
-                lng: longitude,
-            })
-        })
-
-
-    let watchId = navigator.geolocation.watchPosition((position) => {
-        const {latitude , longitude} = position.coords;
-        setCurrentPosition({
-            lat: latitude,
-            lng: longitude,
-            })
-
-        })
-
-        return () => navigator.geolocation.clearWatch(watchId);
-
-    }, []);
-
-    useEffect(() => {
-        const updatePosition = () => {
-            navigator.geolocation.getCurrentPosition((position) => {
-                const { latitude, longitude } = position.coords;
-
-                console.log('Position updated:', latitude, longitude);
-                setCurrentPosition({
-                    lat: latitude,
-                    lng: longitude
-                });
-            });
-        };
-
-        updatePosition(); // Initial position update
-
-        const intervalId = setInterval(updatePosition, 1000); // Update every 10 seconds
-
-    }, []);
-
-    
-    return(
-        <LoadScript googleMapsApiKey={import.meta.env.VITE_GOOGlE_MAPS_API_KEY}>
-            <GoogleMap
-                mapContainerStyle = {containerStyle}
-                center={currentPosition}
-                zoom={15}
-            >
-                <Marker position={currentPosition}/>
-            </GoogleMap>
-        </LoadScript>
+const FALLBACK = { lat: 28.6139, lng: 77.209 };
+const LiveTracking = () => {
+  const [position, setPosition] = useState(FALLBACK);
+  useEffect(() => {
+    if (!navigator.geolocation) return undefined;
+    const id = navigator.geolocation.watchPosition(
+      ({ coords }) => setPosition({ lat: coords.latitude, lng: coords.longitude }),
+      () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
     );
-}
+    return () => navigator.geolocation.clearWatch(id);
+  }, []);
+
+  const { lat, lng } = position;
+  const delta = 0.018;
+  const bounds = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
+  const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bounds)}&layer=mapnik&marker=${lat}%2C${lng}`;
+  return <div className="live-map"><iframe title="Live location map" src={mapUrl} loading="lazy" /><a className="live-map-link" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`} target="_blank" rel="noreferrer"><i className="ri-map-pin-line" /> Open map</a></div>;
+};
 
 export default LiveTracking;

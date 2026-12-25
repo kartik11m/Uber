@@ -22,6 +22,7 @@ const Home = () => {
     const [activeField, setActiveField] = useState(null); // 'pickup' or 'drop'
     const [suggestions, setSuggestions] = useState([]);
     const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+    const [suggestionError, setSuggestionError] = useState("");
     const panelRef = React.useRef(null);
     const panelCloseRef = React.useRef(null);
     const vehiclePanelRef = React.useRef(null);
@@ -35,6 +36,7 @@ const Home = () => {
     const [fare , setFare] = useState({});
     const [ride , setRide] = useState({});
     const [rideCaptain , setRideCaptain] = useState(null);
+
 
     const navigate = useNavigate();
 
@@ -66,13 +68,15 @@ const Home = () => {
     // Fetch suggestions from backend as user types
     React.useEffect(() => {
         let cancelTokenSource = axios.CancelToken.source();
+        let debounceTimer;
         const fetchSuggestions = async (query) => {
-            if (!query || query.length < 2) {
+            if (!query || query.length <= 1) {
                 setSuggestions([]);
                 setLoadingSuggestions(false);
                 return;
             }
             setLoadingSuggestions(true);
+            setSuggestionError("");
             try {
                 const res = await axios.get(`${import.meta.env.VITE_BASE_URL}/maps/get-suggestions`, {
                     params: { input: query },
@@ -85,17 +89,23 @@ const Home = () => {
             } catch (err) {
                 if (!axios.isCancel(err)) {
                     setSuggestions([]);
+                    setSuggestionError(err.response?.data?.message || (err.response?.status === 401
+                        ? "Please sign in again to search locations."
+                        : "Location search is unavailable. Check your connection and try again."));
                 }
             } finally {
                 setLoadingSuggestions(false);
             }
         };
         if (panelOpen && activeField) {
-            fetchSuggestions(activeField === 'pickup' ? pickup : drop);
+            const query = activeField === 'pickup' ? pickup : drop;
+            if (query.trim().length > 2) debounceTimer = setTimeout(() => fetchSuggestions(query.trim()), 550);
+            else { setSuggestions([]); setSuggestionError(""); setLoadingSuggestions(false); }
         } else {
             setSuggestions([]);
+            setSuggestionError("");
         }
-        return () => cancelTokenSource.cancel();
+        return () => { clearTimeout(debounceTimer); cancelTokenSource.cancel(); };
     }, [pickup, drop, panelOpen, activeField]);
 
     useGSAP(function(){
@@ -118,7 +128,7 @@ const Home = () => {
                 opacity:0,
             })
         }
-},[panelOpen])
+        },[panelOpen])
 
           useGSAP(function(){
             if(vehiclePanel){
@@ -208,7 +218,7 @@ const Home = () => {
             <div className="h-screen mt-13">
                 {/* temporary image */}
                 {/* <img className="h-150 w-screen object-cover" src="https://cdn.theatlantic.com/thumbor/BlEOtTo9L9mjMLuyCcjG3xYr4qE=/0x48:1231x740/960x540/media/img/mt/2017/04/IMG_7105/original.png" alt="" /> */}
-                <LiveTracking/>
+                <LiveTracking />
             </div>
             <div className="flex flex-col justify-end absolute -top-2 w-full h-screen pointer-events-none">
                 <div className="h-[30%] bg-white p-6 relative">
@@ -252,6 +262,7 @@ const Home = () => {
                     <LocationSearchPanel
                         suggestions={suggestions}
                         loading={loadingSuggestions}
+                        error={suggestionError}
                         setPanelOpen={setPanelOpen}
                         setVehiclePanel={setVehiclePanel}
                         onSuggestionClick={(suggestion) => {

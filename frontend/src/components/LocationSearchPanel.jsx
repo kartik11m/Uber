@@ -3,6 +3,7 @@ import React from "react";
 const LocationSearchPanel = ({
     suggestions = [],
     loading = false,
+    error = "",
     setPanelOpen,
     setVehiclePanel,
     onSuggestionClick,
@@ -12,7 +13,8 @@ const LocationSearchPanel = ({
         <div>
             <div className="font-semibold mb-2">Location Suggestions:</div>
             {loading && <div className="text-gray-500">Loading...</div>}
-            {!loading && suggestions.length === 0 && <div className="text-gray-400">No suggestions</div>}
+            {!loading && error && <div role="alert" className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+            {!loading && !error && suggestions.length === 0 && <div className="text-gray-400">Type at least 3 characters to search.</div>}
             {suggestions.map((elem, idx) => (
                 <div
                     key={idx}
