@@ -1,5 +1,13 @@
 # User Registration Endpoint Documentation
 
+## MongoDB deployment configuration
+
+The backend requires `DB_CONNECT` and `JWT_SECRET` to be set in its runtime environment (for example, the Render service's environment variables). Use the complete MongoDB Atlas connection URI from Atlas **Connect → Drivers**, including the correct cluster hostname, database name, and credentials. Set `JWT_SECRET` to a long, random signing secret. Keep both secrets out of source control and do not add them to the frontend. The server will not start unless MongoDB connects and the signing secret is present.
+
+If Render logs show `ReplicaSetNoPrimary` or `MongooseError: Operation users.findOne() buffering timed out`, the backend cannot reach a MongoDB primary. Check that the Atlas cluster is running, that `DB_CONNECT` uses its current hostname, and that Atlas **Network Access** allows the Render service's outbound IP ranges. Allowlisting only your laptop's IP does not allow Render to connect. If Render cannot provide a stable outbound IP for the service, use a supported static egress option or a carefully scoped temporary Atlas access rule; avoid leaving access open to every IP.
+
+If startup reports `querySrv ENOTFOUND _mongodb._tcp.<host>`, DNS could not find the SRV record for the hostname in `DB_CONNECT`. Check that the URI host exactly matches the current Atlas cluster hostname and that the cluster still exists. If the host is correct but the deployment DNS cannot resolve SRV records, use the standard `mongodb://` connection string provided by Atlas under its **standard connection string** option. The server waits for MongoDB and will not accept requests while the database is unavailable.
+
 ## Endpoint
 
 `POST /users/register`

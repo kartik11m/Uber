@@ -10,7 +10,10 @@ const captainRoutes = require('./routes/captain.routes');
 const mapsRoutes = require("./routes/maps.routes");
 const rideRoutes = require("./routes/ride.routes");
 
-connectToDb();
+// Do not accept requests until MongoDB is connected and tokens can be signed.
+const databaseReady = process.env.JWT_SECRET
+    ? connectToDb()
+    : Promise.reject(new Error('JWT_SECRET is not set. Add it to the backend environment.'));
 
 app.use(cors());
 app.use(express.json());
@@ -33,3 +36,4 @@ app.use('/maps' , mapsRoutes);
 app.use('/rides', rideRoutes);
 
 module.exports = app;
+module.exports.databaseReady = databaseReady;
